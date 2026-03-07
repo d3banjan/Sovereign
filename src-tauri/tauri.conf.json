@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nickheel/nickheel.github.io/refs/heads/master/schemas/tauri-conf-2.schema.json",
+  "productName": "Sanctuary",
+  "version": "0.1.0",
+  "identifier": "com.sovereign.sanctuary",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "pnpm dev",
+    "beforeBuildCommand": "pnpm build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Sanctuary",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 640,
+        "decorations": true,
+        "transparent": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.anthropic.com ipc: http://ipc.localhost"
+    }
+  },
+  "plugins": {
+    "sql": {
+      "preload": {
+        "db": "sqlite:sanctuary.db"
+      }
+    }
+  }
+}

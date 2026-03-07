@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nickheel/nickheel.github.io/refs/heads/master/schemas/tauri-capabilities.schema.json",
+  "identifier": "default",
+  "description": "Default capabilities for the Sanctuary app",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "sql:default",
+    "store:default"
+  ]
+}

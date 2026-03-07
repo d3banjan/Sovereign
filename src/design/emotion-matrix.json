@@ -1,0 +1,50 @@
+{
+  "neutral": {
+    "cct": 3200,
+    "bg": { "h": 40, "s": 6, "b": 10 },
+    "text": { "h": 38, "s": 8, "b": 88 },
+    "accent": { "h": 32, "s": 32, "b": 68 },
+    "contrast": 1.0,
+    "transitionDuration": 800,
+    "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
+    "breatheSpeed": 4000,
+    "grainOpacity": 0.03,
+    "luminanceShift": 0
+  },
+  "exhausted": {
+    "cct": 2200,
+    "bg": { "h": 28, "s": 10, "b": 7 },
+    "text": { "h": 30, "s": 6, "b": 72 },
+    "accent": { "h": 25, "s": 20, "b": 50 },
+    "contrast": 0.85,
+    "transitionDuration": 1400,
+    "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
+    "breatheSpeed": 6000,
+    "grainOpacity": 0.05,
+    "luminanceShift": -5
+  },
+  "anxious": {
+    "cct": 2800,
+    "bg": { "h": 210, "s": 6, "b": 9 },
+    "text": { "h": 200, "s": 5, "b": 80 },
+    "accent": { "h": 180, "s": 15, "b": 55 },
+    "contrast": 0.9,
+    "transitionDuration": 1200,
+    "easing": "cubic-bezier(0.33, 0, 0.33, 1)",
+    "breatheSpeed": 3000,
+    "grainOpacity": 0.04,
+    "luminanceShift": -2
+  },
+  "hyperfocused": {
+    "cct": 4500,
+    "bg": { "h": 220, "s": 4, "b": 12 },
+    "text": { "h": 0, "s": 0, "b": 95 },
+    "accent": { "h": 40, "s": 50, "b": 80 },
+    "contrast": 1.15,
+    "transitionDuration": 400,
+    "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "breatheSpeed": 8000,
+    "grainOpacity": 0.02,
+    "luminanceShift": 3
+  }
+}
