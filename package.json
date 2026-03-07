@@ -15,6 +15,9 @@
     "vite": "^7.3.1",
     "vite-plugin-solid": "^2.11.10"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  },
   "dependencies": {
     "@tauri-apps/api": "^2.10.1",
     "@tauri-apps/plugin-sql": "^2.3.2",
