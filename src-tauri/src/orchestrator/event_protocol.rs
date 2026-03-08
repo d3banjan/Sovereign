@@ -70,7 +70,7 @@ pub struct EdgeData {
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "type")]
 pub enum CanvasEvent {
     #[serde(rename_all = "camelCase")]
     AddNode {
