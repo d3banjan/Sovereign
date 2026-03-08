@@ -14,9 +14,12 @@ import { generateEmbedding, findSimilar } from '../services/embeddings';
 import { invoke } from '@tauri-apps/api/core';
 import { createPipeline } from '../orchestrator/pipeline';
 import { createCanvasEventReducer } from '../stores/canvas-event-reducer';
+import { VaultSidebar, VaultBreadcrumb } from './Vault';
 
 export default function Workspace() {
   const [showSettings, setShowSettings] = createSignal(false);
+  const [showVaults, setShowVaults] = createSignal(false);
+  const [currentVaultPath, setCurrentVaultPath] = createSignal('');
   const [selectedNode, setSelectedNode] = createSignal<string | null>(null);
   const [toolbarVisible, setToolbarVisible] = createSignal(false);
 
@@ -51,6 +54,7 @@ export default function Workspace() {
       setSelectedNode(null);
       selectNode(null);
       setShowSettings(false);
+      setShowVaults(false);
     }
   }
 
@@ -111,6 +115,12 @@ export default function Workspace() {
 
   return (
     <div style={{ position: 'fixed', inset: '0' }}>
+      {/* Vault breadcrumb */}
+      <VaultBreadcrumb
+        path={currentVaultPath()}
+        onNavigate={(path) => setCurrentVaultPath(path)}
+      />
+
       {/* Background doodle layer */}
       <DoodleTrail />
 
@@ -223,6 +233,54 @@ export default function Workspace() {
           find threads
         </button>
       </Show>
+
+      {/* Vault button */}
+      <Show when={hasNodes()}>
+        <button
+          onClick={() => setShowVaults(true)}
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            left: '120px',
+            width: '36px',
+            height: '36px',
+            'border-radius': 'var(--radius-full)',
+            display: 'flex',
+            'align-items': 'center',
+            'justify-content': 'center',
+            cursor: 'pointer',
+            color: 'var(--color-text-muted)',
+            'font-size': '18px',
+            'z-index': '100',
+            transition: 'color 200ms, opacity 200ms',
+            opacity: '0.6',
+            animation: 'fade-in 600ms var(--transition-easing) forwards',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.opacity = '1';
+            e.currentTarget.style.color = 'var(--color-text-secondary)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.opacity = '0.6';
+            e.currentTarget.style.color = 'var(--color-text-muted)';
+          }}
+          title="Vaults"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+        </button>
+      </Show>
+
+      {/* Vault sidebar */}
+      <VaultSidebar
+        visible={showVaults()}
+        onClose={() => setShowVaults(false)}
+        onSelectVault={(vaultId) => {
+          // For now, just log the selection; future: load vault contents
+          console.log('[sanctuary] Selected vault:', vaultId);
+        }}
+      />
 
       {/* Settings panel */}
       <Show when={showSettings()}>
