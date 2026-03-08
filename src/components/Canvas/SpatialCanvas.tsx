@@ -6,10 +6,13 @@ import {
   updateViewport,
   setDragging,
 } from '../../stores/canvas-store';
+import { createPhysicsBridge, type PhysicsBridge } from '../../physics/canvas-physics-bridge';
 import type { SpatialNode, NodeConnection } from '../../types';
 
 interface SpatialCanvasProps {
   onNodeSelect?: (id: string | null) => void;
+  /** When true, node positions are driven by the physics force engine. */
+  usePhysics?: boolean;
 }
 
 export default function SpatialCanvas(props: SpatialCanvasProps) {
@@ -17,6 +20,7 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
   let ctx: CanvasRenderingContext2D | null = null;
   let animFrameId: number = 0;
   let resizeObserver: ResizeObserver | null = null;
+  let physicsBridge: PhysicsBridge | null = null;
 
   // Interaction state
   let isPanning = false;
@@ -265,6 +269,10 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
       dragNodeId = hitId;
       selectNode(hitId);
       props.onNodeSelect?.(hitId);
+      // Pin the node in the physics engine while the user drags it
+      if (props.usePhysics && physicsBridge) {
+        physicsBridge.pinNode(hitId);
+      }
     } else {
       isPanning = true;
       selectNode(null);
@@ -298,6 +306,10 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
   }
 
   function handleMouseUp() {
+    // Unpin the node in the physics engine now that the user released it
+    if (props.usePhysics && physicsBridge && isDraggingNode && dragNodeId) {
+      physicsBridge.unpinNode(dragNodeId);
+    }
     isPanning = false;
     isDraggingNode = false;
     dragNodeId = null;
@@ -336,10 +348,20 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
     canvasEl.addEventListener('wheel', handleWheel, { passive: false });
 
     animFrameId = requestAnimationFrame(render);
+
+    // Start physics bridge if requested
+    if (props.usePhysics) {
+      physicsBridge = createPhysicsBridge();
+      physicsBridge.start();
+    }
   });
 
   onCleanup(() => {
     cancelAnimationFrame(animFrameId);
+    if (physicsBridge) {
+      physicsBridge.stop();
+      physicsBridge = null;
+    }
     resizeObserver?.disconnect();
     canvasEl?.removeEventListener('mousedown', handleMouseDown);
     window.removeEventListener('mousemove', handleMouseMove);
