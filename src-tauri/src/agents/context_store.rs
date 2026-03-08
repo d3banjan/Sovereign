@@ -14,7 +14,15 @@ pub struct AgentContext {
 
 impl AgentContext {
     pub fn new(agent_name: &str) -> Self {
-        todo!()
+        Self {
+            agent_name: agent_name.to_string(),
+            last_output_summary: String::new(),
+            user_preferences: Value::Object(serde_json::Map::new()),
+            tool_state: Value::Object(serde_json::Map::new()),
+            accumulated_knowledge: Value::Object(serde_json::Map::new()),
+            version: 1,
+            updated_at: 0,
+        }
     }
 }
 
@@ -25,47 +33,69 @@ pub struct AgentContextStore {
 
 impl AgentContextStore {
     pub fn new() -> Self {
-        todo!()
+        Self {
+            contexts: HashMap::new(),
+        }
     }
 
     /// Save context for an agent. Appends to version history.
     pub fn save(&mut self, context: AgentContext) {
-        todo!()
+        let name = context.agent_name.clone();
+        self.contexts.entry(name).or_insert_with(Vec::new).push(context);
     }
 
     /// Load the latest context for an agent.
     pub fn load(&self, agent_name: &str) -> Option<&AgentContext> {
-        todo!()
+        self.contexts.get(agent_name).and_then(|v| v.last())
     }
 
     /// Get full version history for an agent.
     pub fn version_history(&self, agent_name: &str) -> Vec<&AgentContext> {
-        todo!()
+        match self.contexts.get(agent_name) {
+            Some(v) => v.iter().collect(),
+            None => Vec::new(),
+        }
     }
 
     /// Rollback to a specific version. Returns Err if version not found.
     pub fn rollback(&mut self, agent_name: &str, version: u32) -> Result<(), String> {
-        todo!()
+        let versions = self.contexts.get_mut(agent_name)
+            .ok_or_else(|| format!("No context found for agent '{}'", agent_name))?;
+
+        let pos = versions.iter().position(|c| c.version == version)
+            .ok_or_else(|| format!("Version {} not found for agent '{}'", version, agent_name))?;
+
+        versions.truncate(pos + 1);
+        Ok(())
     }
 
     /// Estimate token count for the current context (~4 chars per token).
     pub fn estimate_tokens(&self, agent_name: &str) -> usize {
-        todo!()
+        match self.load(agent_name) {
+            Some(ctx) => {
+                let total_chars = ctx.last_output_summary.len()
+                    + ctx.user_preferences.to_string().len()
+                    + ctx.tool_state.to_string().len()
+                    + ctx.accumulated_knowledge.to_string().len();
+                total_chars / 4
+            }
+            None => 0,
+        }
     }
 
     /// Check if context exceeds the given token budget.
     pub fn exceeds_budget(&self, agent_name: &str, budget: usize) -> bool {
-        todo!()
+        self.estimate_tokens(agent_name) > budget
     }
 
     /// Clear context for a specific agent.
     pub fn clear(&mut self, agent_name: &str) {
-        todo!()
+        self.contexts.remove(agent_name);
     }
 
     /// Clear all agent contexts.
     pub fn clear_all(&mut self) {
-        todo!()
+        self.contexts.clear();
     }
 }
 
