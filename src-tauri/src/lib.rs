@@ -37,7 +37,16 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_store::Builder::default().build())
-        .manage(AppState::new())
+        .manage({
+            let app_state = AppState::new();
+            {
+                let mut registry = app_state.registry.lock().unwrap();
+                for manifest in crate::agents::default_manifest::default_agents() {
+                    registry.register(manifest).expect("Failed to register default agent");
+                }
+            }
+            app_state
+        })
         .invoke_handler(commands::all_handlers())
         .run(tauri::generate_context!())
         .expect("error while running Sanctuary");
