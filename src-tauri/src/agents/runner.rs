@@ -82,32 +82,73 @@ pub struct AgentRunner {
 
 impl AgentRunner {
     pub fn new(ttl: Duration, call_llm: LlmCallFn) -> Self {
-        todo!()
+        Self {
+            agents: HashMap::new(),
+            ttl,
+            call_llm,
+        }
     }
 
     /// Load an agent module into the runner.
     pub fn load(&mut self, module: AgentModule) {
-        todo!()
+        let name = module.name.clone();
+        let now = Instant::now();
+        self.agents.insert(name, LoadedAgent {
+            module,
+            loaded_at: now,
+            last_used: now,
+        });
     }
 
     /// Number of currently loaded agents.
     pub fn loaded_count(&self) -> usize {
-        todo!()
+        self.agents.len()
     }
 
     /// Dispatch a task to a loaded agent. Returns an event or an error.
     pub async fn dispatch(&mut self, task: AgentTask) -> Result<AgentEvent, RunnerError> {
-        todo!()
+        let agent = self.agents.get_mut(&task.agent_name)
+            .ok_or_else(|| RunnerError::AgentNotLoaded(task.agent_name.clone()))?;
+
+        // Reset TTL timer
+        agent.last_used = Instant::now();
+
+        let request = LlmRequest {
+            model: agent.module.model.clone(),
+            system_prompt: agent.module.system_prompt.clone(),
+            input: task.input,
+            context: task.context,
+            api_key: task.api_key,
+            temperature: agent.module.temperature,
+            max_tokens: agent.module.max_tokens,
+        };
+
+        let output = (self.call_llm)(request).await?;
+
+        Ok(AgentEvent {
+            agent_name: task.agent_name,
+            output,
+            tokens_used: 0,
+        })
     }
 
     /// Evict agents whose TTL has expired. Returns names of evicted agents.
     pub fn evict_expired(&mut self) -> Vec<String> {
-        todo!()
+        let ttl = self.ttl;
+        let now = Instant::now();
+        let expired: Vec<String> = self.agents.iter()
+            .filter(|(_, agent)| now.duration_since(agent.last_used) > ttl)
+            .map(|(name, _)| name.clone())
+            .collect();
+        for name in &expired {
+            self.agents.remove(name);
+        }
+        expired
     }
 
     /// Check if an agent is currently loaded.
     pub fn is_loaded(&self, name: &str) -> bool {
-        todo!()
+        self.agents.contains_key(name)
     }
 }
 
