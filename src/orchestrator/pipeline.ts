@@ -11,6 +11,7 @@ import { getApiKey } from '~/services/api-key-store';
 import type { CanvasEvent } from '~/orchestrator/event-protocol';
 import type { CanvasEventReducer } from '~/stores/canvas-event-reducer';
 import { showStatus } from '~/components/StatusMessages';
+import { getAgentPrompt } from '~/agents/system-prompts';
 
 // ── Types matching Rust IPC contract ────────────────────────────────
 
@@ -71,7 +72,7 @@ export function createPipeline(reducer: CanvasEventReducer): Pipeline {
       for (const task of sortedTasks) {
         try {
           // Call LLM on the TS side (API key lives here)
-          const systemPrompt = agentSystemPrompt(task.agentName);
+          const systemPrompt = getAgentPrompt(task.agentName);
           const response = await callClaude(
             task.input,
             apiKey,
@@ -112,32 +113,7 @@ export function createPipeline(reducer: CanvasEventReducer): Pipeline {
   };
 }
 
-// ── Agent system prompts ────────────────────────────────────────────
-
-function agentSystemPrompt(agentName: string): string {
-  const prompts: Record<string, string> = {
-    chat: `You are a thoughtful companion in a neurodivergent-friendly workspace.
-The user has shared a thought. Respond with empathy and insight.
-Return a JSON array of CanvasEvent objects. Each event must have:
-{ "type": "ChatMessage", "sourceAgent": "chat", "timestamp": <epoch_ms>,
-  "category": "chat", "id": "<uuid>",
-  "payload": { "text": "<your response>", "tone": "warm" } }`,
-
-    diagrammer: `You analyze text and extract structural relationships.
-Return a JSON array of CanvasEvent objects with AddEdge events connecting related concepts.`,
-
-    memory: `You surface relevant past thoughts based on the current context.
-Return a JSON array of SurfaceMemory CanvasEvent objects.`,
-
-    emotion: `You classify the emotional undertone of text.
-Return a JSON array with a single UpdateTheme CanvasEvent.`,
-
-    layout: `You suggest optimal layout modes based on the user's activity.
-Return a JSON array with SetPresentation CanvasEvent objects.`,
-  };
-
-  return prompts[agentName] ?? prompts.chat;
-}
+// ── Agent system prompts (imported from ~/agents/system-prompts) ───
 
 // ── Response parser ─────────────────────────────────────────────────
 
