@@ -72,6 +72,59 @@ impl VaultTree {
         }
     }
 
+    /// Build the path for a vault given its name and optional parent.
+    fn build_path(&self, name: &str, parent_id: Option<&str>) -> Result<String, VaultTreeError> {
+        match parent_id {
+            None => Ok(format!("/{}", name)),
+            Some(pid) => {
+                let parent = self.vaults.get(pid).ok_or_else(|| {
+                    VaultTreeError::VaultNotFound(pid.to_string())
+                })?;
+                Ok(format!("{}/{}", parent.path, name))
+            }
+        }
+    }
+
+    /// Recompute paths for a vault and all its descendants.
+    fn recompute_paths(&mut self, vault_id: &str) -> Result<(), VaultTreeError> {
+        let vault = self.vaults.get(vault_id).ok_or_else(|| {
+            VaultTreeError::VaultNotFound(vault_id.to_string())
+        })?;
+        let parent_id = vault.parent_id.clone();
+        let name = vault.name.clone();
+
+        let new_path = self.build_path(&name, parent_id.as_deref())?;
+
+        let vault = self.vaults.get_mut(vault_id).unwrap();
+        vault.path = new_path;
+
+        // Find children and recurse
+        let child_ids: Vec<String> = self.vaults.values()
+            .filter(|v| v.parent_id.as_deref() == Some(vault_id))
+            .map(|v| v.id.clone())
+            .collect();
+
+        for child_id in child_ids {
+            self.recompute_paths(&child_id)?;
+        }
+
+        Ok(())
+    }
+
+    /// Check if `candidate_id` is a descendant of `ancestor_id`.
+    fn is_descendant(&self, candidate_id: &str, ancestor_id: &str) -> bool {
+        let mut current = candidate_id.to_string();
+        loop {
+            if current == ancestor_id {
+                return true;
+            }
+            match self.vaults.get(&current).and_then(|v| v.parent_id.clone()) {
+                Some(pid) => current = pid,
+                None => return false,
+            }
+        }
+    }
+
     /// Create a vault. If `parent_id` is `None`, it becomes a root vault.
     /// Returns the created vault.
     pub fn create_vault(
@@ -80,22 +133,45 @@ impl VaultTree {
         parent_id: Option<&str>,
         created_at: i64,
     ) -> Result<Vault, VaultTreeError> {
-        todo!()
+        if let Some(pid) = parent_id {
+            if !self.vaults.contains_key(pid) {
+                return Err(VaultTreeError::VaultNotFound(pid.to_string()));
+            }
+        }
+
+        let path = self.build_path(name, parent_id)?;
+
+        let vault = Vault {
+            id: uuid::Uuid::new_v4().to_string(),
+            name: name.to_string(),
+            parent_id: parent_id.map(|s| s.to_string()),
+            path,
+            sharing_consent: None,
+            created_at,
+        };
+
+        self.vaults.insert(vault.id.clone(), vault.clone());
+        Ok(vault)
     }
 
     /// Get a vault by its path (e.g., "/work/projects/alpha").
     pub fn get_by_path(&self, path: &str) -> Option<&Vault> {
-        todo!()
+        self.vaults.values().find(|v| v.path == path)
     }
 
     /// List the direct children of a vault.
     pub fn list_children(&self, vault_id: &str) -> Vec<&Vault> {
-        todo!()
+        self.vaults.values()
+            .filter(|v| v.parent_id.as_deref() == Some(vault_id))
+            .collect()
     }
 
     /// Get the full path string for any vault.
     pub fn get_full_path(&self, vault_id: &str) -> Result<String, VaultTreeError> {
-        todo!()
+        let vault = self.vaults.get(vault_id).ok_or_else(|| {
+            VaultTreeError::VaultNotFound(vault_id.to_string())
+        })?;
+        Ok(vault.path.clone())
     }
 
     /// Search cascade: search the given vault, then its parent, then grandparent, etc.
@@ -105,7 +181,34 @@ impl VaultTree {
         vault_id: &str,
         _query: &str,
     ) -> Result<Vec<SearchResult>, VaultTreeError> {
-        todo!()
+        if !self.vaults.contains_key(vault_id) {
+            return Err(VaultTreeError::VaultNotFound(vault_id.to_string()));
+        }
+
+        let mut results = Vec::new();
+        let mut current_id = vault_id.to_string();
+        let mut depth = 0usize;
+
+        loop {
+            let vault = self.vaults.get(&current_id).ok_or_else(|| {
+                VaultTreeError::VaultNotFound(current_id.clone())
+            })?;
+
+            results.push(SearchResult {
+                vault_id: vault.id.clone(),
+                depth,
+            });
+
+            match &vault.parent_id {
+                Some(pid) => {
+                    current_id = pid.clone();
+                    depth += 1;
+                }
+                None => break,
+            }
+        }
+
+        Ok(results)
     }
 
     /// Set the sharing consent for a vault.
@@ -114,12 +217,31 @@ impl VaultTree {
         vault_id: &str,
         consent: Option<bool>,
     ) -> Result<(), VaultTreeError> {
-        todo!()
+        let vault = self.vaults.get_mut(vault_id).ok_or_else(|| {
+            VaultTreeError::VaultNotFound(vault_id.to_string())
+        })?;
+        vault.sharing_consent = consent;
+        Ok(())
     }
 
     /// Get the effective consent for a vault, cascading up to the parent if `None`.
     pub fn effective_consent(&self, vault_id: &str) -> Result<Option<bool>, VaultTreeError> {
-        todo!()
+        let mut current_id = vault_id.to_string();
+
+        loop {
+            let vault = self.vaults.get(&current_id).ok_or_else(|| {
+                VaultTreeError::VaultNotFound(current_id.clone())
+            })?;
+
+            if vault.sharing_consent.is_some() {
+                return Ok(vault.sharing_consent);
+            }
+
+            match &vault.parent_id {
+                Some(pid) => current_id = pid.clone(),
+                None => return Ok(None),
+            }
+        }
     }
 
     /// Move a vault under a new parent. Updates the vault's path and all descendant paths.
@@ -129,18 +251,70 @@ impl VaultTree {
         vault_id: &str,
         new_parent_id: Option<&str>,
     ) -> Result<(), VaultTreeError> {
-        todo!()
+        if !self.vaults.contains_key(vault_id) {
+            return Err(VaultTreeError::VaultNotFound(vault_id.to_string()));
+        }
+
+        if let Some(npid) = new_parent_id {
+            if !self.vaults.contains_key(npid) {
+                return Err(VaultTreeError::VaultNotFound(npid.to_string()));
+            }
+            // Check circular: new parent can't be self or a descendant of vault_id
+            if npid == vault_id || self.is_descendant(npid, vault_id) {
+                return Err(VaultTreeError::CircularReference {
+                    vault_id: vault_id.to_string(),
+                    target_id: npid.to_string(),
+                });
+            }
+        }
+
+        let vault = self.vaults.get_mut(vault_id).unwrap();
+        vault.parent_id = new_parent_id.map(|s| s.to_string());
+
+        self.recompute_paths(vault_id)?;
+
+        Ok(())
     }
 
     /// Delete a vault. Its children are reparented to the deleted vault's parent
     /// (or become root vaults if the deleted vault was a root).
     pub fn delete_vault(&mut self, vault_id: &str) -> Result<(), VaultTreeError> {
-        todo!()
+        let vault = self.vaults.get(vault_id).ok_or_else(|| {
+            VaultTreeError::VaultNotFound(vault_id.to_string())
+        })?;
+        let parent_id = vault.parent_id.clone();
+
+        // Find children
+        let child_ids: Vec<String> = self.vaults.values()
+            .filter(|v| v.parent_id.as_deref() == Some(vault_id))
+            .map(|v| v.id.clone())
+            .collect();
+
+        // Reparent children
+        for child_id in &child_ids {
+            let child = self.vaults.get_mut(child_id).unwrap();
+            child.parent_id = parent_id.clone();
+        }
+
+        // Remove the vault
+        self.vaults.remove(vault_id);
+
+        // Recompute paths for reparented children
+        for child_id in &child_ids {
+            self.recompute_paths(child_id)?;
+        }
+
+        Ok(())
     }
 
     /// Add a cross-vault connection. Always allowed regardless of consent.
     pub fn add_connection(&mut self, from_vault_id: &str, to_vault_id: &str) -> VaultConnection {
-        todo!()
+        let conn = VaultConnection {
+            from_vault_id: from_vault_id.to_string(),
+            to_vault_id: to_vault_id.to_string(),
+        };
+        self.connections.push(conn.clone());
+        conn
     }
 
     /// Get the paths for both vaults in a connection.
@@ -148,7 +322,13 @@ impl VaultTree {
         &self,
         connection: &VaultConnection,
     ) -> Result<(String, String), VaultTreeError> {
-        todo!()
+        let from = self.vaults.get(&connection.from_vault_id).ok_or_else(|| {
+            VaultTreeError::VaultNotFound(connection.from_vault_id.clone())
+        })?;
+        let to = self.vaults.get(&connection.to_vault_id).ok_or_else(|| {
+            VaultTreeError::VaultNotFound(connection.to_vault_id.clone())
+        })?;
+        Ok((from.path.clone(), to.path.clone()))
     }
 }
 

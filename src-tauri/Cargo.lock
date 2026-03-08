@@ -2872,6 +2872,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-sql",
  "tauri-plugin-store",
+ "uuid",
 ]
 
 [[package]]
