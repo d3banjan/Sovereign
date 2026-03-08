@@ -11,11 +11,18 @@ import { ConnectionRepository, EmbeddingRepository } from '../db/index';
 import { showStatus } from './StatusMessages';
 import { undo, redo } from '../engine/undo-manager';
 import { generateEmbedding, findSimilar } from '../services/embeddings';
+import { invoke } from '@tauri-apps/api/core';
+import { createPipeline } from '../orchestrator/pipeline';
+import { createCanvasEventReducer } from '../stores/canvas-event-reducer';
 
 export default function Workspace() {
   const [showSettings, setShowSettings] = createSignal(false);
   const [selectedNode, setSelectedNode] = createSignal<string | null>(null);
   const [toolbarVisible, setToolbarVisible] = createSignal(false);
+
+  // Orchestration pipeline
+  const reducer = createCanvasEventReducer();
+  const pipeline = createPipeline(reducer);
 
   // Show toolbar after first brain dump
   const hasNodes = () => canvasState.nodes.length > 0;
@@ -49,6 +56,10 @@ export default function Workspace() {
 
   onMount(() => {
     window.addEventListener('keydown', handleKeyDown);
+    // Start a new event log session
+    invoke('start_session').catch((e: unknown) =>
+      console.warn('[sanctuary] Failed to start session:', e)
+    );
   });
 
   onCleanup(() => {
@@ -109,7 +120,7 @@ export default function Workspace() {
       />
 
       {/* Brain dump input */}
-      <BrainDumpInput hasNodes={hasNodes()} />
+      <BrainDumpInput hasNodes={hasNodes()} pipeline={pipeline} />
 
       {/* Node detail panel */}
       <NodeDetail

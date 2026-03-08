@@ -8,9 +8,11 @@ import { BrainDumpRepository, NodeRepository } from '../../db/index';
 import { showStatus } from '../StatusMessages';
 import { therapeuticDelay, therapeuticMessage } from '../../engine/therapeutic-pause';
 import type { BrainDumpEntry } from '../../types';
+import type { Pipeline } from '../../orchestrator/pipeline';
 
 interface BrainDumpInputProps {
   hasNodes: boolean;
+  pipeline?: Pipeline;
 }
 
 export default function BrainDumpInput(props: BrainDumpInputProps) {
@@ -82,6 +84,14 @@ export default function BrainDumpInput(props: BrainDumpInputProps) {
       console.error('[sanctuary] Failed to save nodes:', e);
       showStatus(`Save failed: ${e instanceof Error ? e.message : 'unknown error'}`);
     });
+
+    // Fire-and-forget: run orchestration pipeline for agent processing
+    if (props.pipeline) {
+      props.pipeline.process(raw, emotion).catch((err) => {
+        console.error('[sanctuary] Pipeline failed:', err);
+        showStatus(`Agent pipeline failed: ${err instanceof Error ? err.message : 'unknown error'}`);
+      });
+    }
 
     // Fire-and-forget: generate and save embedding for semantic memory
     (async () => {
