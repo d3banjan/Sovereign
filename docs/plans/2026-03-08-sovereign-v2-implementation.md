@@ -4,7 +4,9 @@
 
 **Goal:** Transform the current brain-dump demo into a multi-agent cognitive exoskeleton with live diagramming, adaptive chat, cross-session memory retrieval, and physics-driven spatial layout.
 
-**Architecture:** The agent orchestration layer lives in **Rust** (`src-tauri/src/`). The Rust backend handles event protocol, judge orchestration, agent registry/runner/context, vault tree, and event log. These are exposed to the frontend via Tauri commands. The SolidJS frontend is a thin reactive renderer consuming events + managing presentation state. The physics engine stays in TypeScript for tight integration with the canvas render loop.
+**Architecture:** The agent orchestration layer lives in **Rust** (`src-tauri/src/`). The Rust backend handles event protocol, judge orchestration, agent registry/runner/context, vault tree, and event log. These are exposed to the frontend via Tauri commands. The SolidJS frontend is a thin reactive renderer consuming events + managing presentation state. The physics engine stays in TypeScript for tight integration with the canvas render loop (60fps, zero-IPC-latency position reads).
+
+**Runtime:** `pnpm tauri dev` only. Browser-only mode (`pnpm dev`) is dropped — this is a native desktop app. All frontend code assumes Tauri APIs are available.
 
 **Tech Stack:** SolidJS, TypeScript, Tauri v2 (Rust), SQLite, Anthropic Claude API (Haiku/Sonnet/Opus), Transformers.js (local embeddings), Vitest (frontend), `cargo test` (Rust).
 

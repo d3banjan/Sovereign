@@ -17,13 +17,13 @@ Sovereign Sanctuary is a neurodivergent-focused "cognitive exoskeleton" — a Ta
 
 ```bash
 pnpm install          # Install dependencies
-pnpm dev              # Start Vite dev server (frontend only, port 1420)
 pnpm tauri dev        # Full Tauri dev mode (Rust backend + frontend)
-pnpm build            # Build frontend
 pnpm tauri build      # Build distributable desktop app
+pnpm test:run         # Run frontend tests (vitest)
+cd src-tauri && cargo test  # Run Rust tests
 ```
 
-For Rust backend changes, use `cargo` commands inside `src-tauri/`.
+**No browser-only mode.** This is a native desktop app — always use `pnpm tauri dev`. The frontend assumes Tauri APIs are available.
 
 ## Architecture
 
@@ -36,9 +36,9 @@ For Rust backend changes, use `cargo` commands inside `src-tauri/`.
 5. Nodes are rendered on `SpatialCanvas` with drag/pan/zoom; state lives in `stores/canvas-store.ts`
 6. "Find threads" calls Claude API (`services/synthesis.ts`) to discover thematic connections between nodes
 
-### Dual Storage
+### Storage
 
-`db/database.ts` auto-detects Tauri vs browser: uses SQLite in desktop mode, falls back to localStorage adapter in browser. Both expose the same `select`/`execute` interface. Repositories in `db/repositories.ts` handle persistence; `db/auto-save.ts` handles periodic saves.
+SQLite via `tauri-plugin-sql`. Repositories in `db/repositories.ts` handle persistence; `db/auto-save.ts` handles periodic saves.
 
 ### Entry Flow
 
@@ -46,11 +46,17 @@ For Rust backend changes, use `cargo` commands inside `src-tauri/`.
 
 ### Rust Backend
 
-Minimal — `src-tauri/src/lib.rs` only sets up Tauri plugins (SQL with migrations, Store). Schema migrations live in `src-tauri/migrations/`. No custom Tauri commands currently exist.
+`src-tauri/src/lib.rs` sets up Tauri plugins (SQL with migrations, Store) and registers custom commands. The v2 agent orchestration layer lives entirely in Rust:
+- `src-tauri/src/orchestrator/` — event protocol, event stream, judge
+- `src-tauri/src/agents/` — registry, context store, runner
+- `src-tauri/src/vaults/` — nested vault tree
+- `src-tauri/src/db/` — event log persistence
+
+These are exposed to the frontend via `#[tauri::command]` and called with `invoke()`.
 
 ### API Key Storage
 
-Claude API key stored via `@tauri-apps/plugin-store` (Tauri) or localStorage (browser). Managed by `services/api-key-store.ts`.
+Claude API key stored via `@tauri-apps/plugin-store`. Managed by `services/api-key-store.ts`.
 
 ## Key Conventions
 
