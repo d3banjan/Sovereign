@@ -1,9 +1,12 @@
 pub mod agents;
+pub mod commands;
 pub mod db;
 pub mod orchestrator;
 pub mod vaults;
 
 use tauri_plugin_sql::{Builder as SqlBuilder, Migration, MigrationKind};
+
+use crate::commands::AppState;
 
 pub fn run() {
     let migrations = vec![
@@ -19,6 +22,12 @@ pub fn run() {
             sql: include_str!("../migrations/002_embeddings.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 3,
+            description: "add v2 tables: vaults, agent_contexts, event_log, user_preferences",
+            sql: include_str!("../migrations/003_v2_schema.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
@@ -28,6 +37,8 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_store::Builder::default().build())
+        .manage(AppState::new())
+        .invoke_handler(commands::all_handlers())
         .run(tauri::generate_context!())
         .expect("error while running Sanctuary");
 }

@@ -14,7 +14,8 @@ pub struct Vault {
 
 /// A search result tagged with the depth at which it was found.
 /// Depth 0 means found in the exact vault searched, 1 = parent, 2 = grandparent, etc.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SearchResult {
     pub vault_id: String,
     pub depth: usize,
