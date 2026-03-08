@@ -23,43 +23,72 @@ pub struct AgentRegistry {
 
 impl AgentRegistry {
     pub fn new() -> Self {
-        todo!()
+        Self {
+            agents: HashMap::new(),
+        }
     }
 
     /// Register a new agent manifest. Returns Err if name already exists.
     pub fn register(&mut self, manifest: AgentManifest) -> Result<(), String> {
-        todo!()
+        if self.agents.contains_key(&manifest.name) {
+            return Err(format!("Agent '{}' is already registered", manifest.name));
+        }
+        self.agents.insert(manifest.name.clone(), manifest);
+        Ok(())
     }
 
     /// Remove an agent by name. Returns true if it existed.
     pub fn unregister(&mut self, name: &str) -> bool {
-        todo!()
+        self.agents.remove(name).is_some()
     }
 
     /// Get a manifest by name.
     pub fn get(&self, name: &str) -> Option<&AgentManifest> {
-        todo!()
+        self.agents.get(name)
     }
 
     /// List all registered agent manifests.
     pub fn list(&self) -> Vec<&AgentManifest> {
-        todo!()
+        self.agents.values().collect()
     }
 
     /// Find agents whose triggers match any of the given keywords.
     /// Returns agents ranked by match count (descending).
     pub fn find_by_triggers(&self, keywords: &[&str]) -> Vec<&AgentManifest> {
-        todo!()
+        let mut scored: Vec<(&AgentManifest, usize)> = self
+            .agents
+            .values()
+            .filter_map(|manifest| {
+                let count = manifest
+                    .triggers
+                    .iter()
+                    .filter(|t| keywords.contains(&t.as_str()))
+                    .count();
+                if count > 0 {
+                    Some((manifest, count))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        scored.sort_by(|a, b| b.1.cmp(&a.1));
+        scored.into_iter().map(|(m, _)| m).collect()
     }
 
     /// Filter agents by cost tier.
     pub fn filter_by_cost_tier(&self, tier: &CostTier) -> Vec<&AgentManifest> {
-        todo!()
+        self.agents
+            .values()
+            .filter(|m| &m.cost_tier == tier)
+            .collect()
     }
 
     /// Return agents marked as always-warm.
     pub fn always_warm(&self) -> Vec<&AgentManifest> {
-        todo!()
+        self.agents
+            .values()
+            .filter(|m| m.always_warm)
+            .collect()
     }
 }
 
