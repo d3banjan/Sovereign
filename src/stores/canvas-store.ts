@@ -1,3 +1,4 @@
+import { createRoot } from 'solid-js';
 import { createStore, produce } from 'solid-js/store';
 import type { SpatialNode, NodeConnection, CanvasViewport, EmotionState } from '../types';
 
@@ -9,12 +10,15 @@ export interface CanvasState {
   isDragging: boolean;
 }
 
-const [state, setState] = createStore<CanvasState>({
-  nodes: [],
-  connections: [],
-  viewport: { offsetX: 0, offsetY: 0, zoom: 1 },
-  selectedNodeId: null,
-  isDragging: false,
+const { state, setState } = createRoot(() => {
+  const [state, setState] = createStore<CanvasState>({
+    nodes: [],
+    connections: [],
+    viewport: { offsetX: 0, offsetY: 0, zoom: 1 },
+    selectedNodeId: null,
+    isDragging: false,
+  });
+  return { state, setState };
 });
 
 export { state as canvasState };

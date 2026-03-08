@@ -18,6 +18,7 @@ export interface NodeConnection {
   fromId: string;
   toId: string;
   strength: number;
+  isPastLink?: boolean;
 }
 
 export interface BrainDumpEntry {
@@ -34,14 +35,6 @@ export interface CanvasViewport {
   zoom: number;
 }
 
-export interface EmotionSignals {
-  lexicalScores: Record<EmotionState, number>;
-  punctuationDensity: { exclamation: number; question: number; ellipsis: number };
-  typingSpeed: number;
-  backspaceRatio: number;
-  textLength: number;
-}
-
 export interface EmotionMatrixEntry {
   cct: number;
   bg: { h: number; s: number; b: number };
@@ -53,9 +46,20 @@ export interface EmotionMatrixEntry {
   breatheSpeed: number;
   grainOpacity: number;
   luminanceShift: number;
+  glowRadius: number;
+  glowIntensity: number;
+  glowColor: { h: number; s: number; b: number };
 }
 
 export type EmotionMatrix = Record<EmotionState, EmotionMatrixEntry>;
+
+export interface EmbeddingRecord {
+  id: string;
+  brainDumpId: string;
+  text: string;
+  embedding: number[];
+  createdAt: number;
+}
 
 export interface UndoCommand {
   execute(): void;

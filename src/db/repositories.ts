@@ -1,5 +1,5 @@
 import { getDb } from './database';
-import type { SpatialNode, NodeConnection, BrainDumpEntry, CanvasViewport, EmotionState } from '../types';
+import type { SpatialNode, NodeConnection, BrainDumpEntry, CanvasViewport, EmotionState, EmbeddingRecord } from '../types';
 
 // ─── Brain Dumps ───
 
@@ -205,5 +205,41 @@ export const EmotionHistoryRepository = {
       'INSERT INTO emotion_history (state, confidence, recorded_at) VALUES ($1, $2, $3)',
       [state, confidence, Date.now()]
     );
+  },
+};
+
+// ─── Embeddings ───
+
+export const EmbeddingRepository = {
+  async save(record: EmbeddingRecord): Promise<void> {
+    const db = await getDb();
+    if (db._isLocalStorage) {
+      const items = db._getStore('embeddings');
+      items.push({
+        id: record.id,
+        brain_dump_id: record.brainDumpId,
+        text: record.text,
+        embedding: JSON.stringify(record.embedding),
+        created_at: record.createdAt,
+      });
+      db._setStore('embeddings', items);
+      return;
+    }
+    await db.execute(
+      'INSERT INTO embeddings (id, brain_dump_id, text, embedding, created_at) VALUES ($1, $2, $3, $4, $5)',
+      [record.id, record.brainDumpId, record.text, JSON.stringify(record.embedding), record.createdAt]
+    );
+  },
+
+  async getAll(): Promise<EmbeddingRecord[]> {
+    const db = await getDb();
+    const rows: any[] = await db.select('SELECT * FROM embeddings ORDER BY created_at DESC');
+    return rows.map((r: any) => ({
+      id: r.id,
+      brainDumpId: r.brain_dump_id,
+      text: r.text,
+      embedding: typeof r.embedding === 'string' ? JSON.parse(r.embedding) : r.embedding,
+      createdAt: r.created_at,
+    }));
   },
 };

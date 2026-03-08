@@ -1,7 +1,10 @@
-import { createSignal, Show, onCleanup } from 'solid-js';
+import { createSignal, createRoot, Show, onCleanup } from 'solid-js';
 
-const [statusMessage, setStatusMessage] = createSignal<string | null>(null);
-const [statusVisible, setStatusVisible] = createSignal(false);
+const { statusMessage, setStatusMessage, statusVisible, setStatusVisible } = createRoot(() => {
+  const [statusMessage, setStatusMessage] = createSignal<string | null>(null);
+  const [statusVisible, setStatusVisible] = createSignal(false);
+  return { statusMessage, setStatusMessage, statusVisible, setStatusVisible };
+});
 
 let hideTimer: ReturnType<typeof setTimeout> | null = null;
 

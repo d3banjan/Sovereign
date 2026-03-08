@@ -41,6 +41,7 @@ function createLocalStorageAdapter() {
       if (query.includes('FROM brain_dumps')) return getStore('brain_dumps');
       if (query.includes('FROM emotion_history')) return getStore('emotion_history');
       if (query.includes('FROM viewport_state')) return getStore('viewport_state');
+      if (query.includes('FROM embeddings')) return getStore('embeddings');
       return [];
     },
     async execute(query: string, bindings?: any[]): Promise<any> {
@@ -54,4 +55,21 @@ function createLocalStorageAdapter() {
   };
 }
 
-export { getDb, isTauri };
+async function clearAllData(): Promise<void> {
+  const database = await getDb();
+  if (database._isLocalStorage) {
+    const keys = ['nodes', 'connections', 'brain_dumps', 'emotion_history', 'viewport_state', 'embeddings'];
+    for (const key of keys) {
+      database._setStore(key, []);
+    }
+    return;
+  }
+  await database.execute('DELETE FROM connections');
+  await database.execute('DELETE FROM nodes');
+  await database.execute('DELETE FROM embeddings');
+  await database.execute('DELETE FROM brain_dumps');
+  await database.execute('DELETE FROM emotion_history');
+  await database.execute('UPDATE viewport_state SET offset_x = 0, offset_y = 0, zoom = 1.0, updated_at = 0 WHERE id = 1');
+}
+
+export { getDb, isTauri, clearAllData };

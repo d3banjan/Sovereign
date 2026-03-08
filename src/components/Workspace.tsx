@@ -1,5 +1,5 @@
-import { createSignal, Show, onMount, onCleanup } from 'solid-js';
-import { SpatialCanvas, BrainDumpInput, NodeDetail } from './Canvas';
+import { createSignal, createMemo, Show, onMount, onCleanup } from 'solid-js';
+import { SpatialCanvas, BrainDumpInput, NodeDetail, RadialMenu } from './Canvas';
 import SettingsPanel from './Settings/SettingsPanel';
 import StatusMessages from './StatusMessages';
 import DoodleTrail from './Doodle/DoodleTrail';
@@ -7,9 +7,10 @@ import { canvasState, selectNode, addConnections } from '../stores/canvas-store'
 import { currentEmotion } from '../stores/emotion-store';
 import { getApiKey } from '../services/api-key-store';
 import { synthesizeConnections } from '../services/synthesis';
-import { ConnectionRepository } from '../db/index';
+import { ConnectionRepository, EmbeddingRepository } from '../db/index';
 import { showStatus } from './StatusMessages';
 import { undo, redo } from '../engine/undo-manager';
+import { generateEmbedding, findSimilar } from '../services/embeddings';
 
 export default function Workspace() {
   const [showSettings, setShowSettings] = createSignal(false);
@@ -18,6 +19,18 @@ export default function Workspace() {
 
   // Show toolbar after first brain dump
   const hasNodes = () => canvasState.nodes.length > 0;
+
+  const selectedNodeConnections = createMemo(() => {
+    const nodeId = selectedNode();
+    if (!nodeId) return [];
+    return canvasState.connections.filter(c => c.fromId === nodeId || c.toId === nodeId);
+  });
+
+  const selectedNodeObj = createMemo(() => {
+    const nodeId = selectedNode();
+    if (!nodeId) return null;
+    return canvasState.nodes.find(n => n.id === nodeId) || null;
+  });
 
   // Keyboard shortcuts
   function handleKeyDown(e: KeyboardEvent) {
@@ -53,14 +66,35 @@ export default function Workspace() {
     showStatus('Gathering past thoughts...');
 
     const nodes = canvasState.nodes;
-    const connections = await synthesizeConnections(nodes, apiKey);
 
-    if (connections.length > 0) {
-      addConnections(connections);
-      ConnectionRepository.saveMany(connections).catch(console.error);
-      showStatus(`Found ${connections.length} thread${connections.length > 1 ? 's' : ''}`);
-    } else {
-      showStatus('No strong threads found yet — keep untangling');
+    // Retrieve past context via embeddings
+    let pastContext: string[] = [];
+    try {
+      const allEmbeddings = await EmbeddingRepository.getAll();
+      if (allEmbeddings.length > 0) {
+        const currentText = nodes.map(n => n.text).join(' ');
+        const queryEmbedding = await generateEmbedding(currentText);
+        const similar = findSimilar(queryEmbedding, allEmbeddings, 5);
+        pastContext = similar.map(s => s.text);
+      }
+    } catch (err) {
+      console.warn('Embedding retrieval failed:', err);
+    }
+
+    try {
+      showStatus('Finding threads...');
+      const connections = await synthesizeConnections(nodes, apiKey, pastContext);
+
+      if (connections.length > 0) {
+        addConnections(connections);
+        ConnectionRepository.saveMany(connections).catch((e) => { throw e; });
+        showStatus(`Found ${connections.length} thread${connections.length > 1 ? 's' : ''}`);
+      } else {
+        showStatus('No strong threads found yet — keep untangling');
+      }
+    } catch (err) {
+      console.error('Synthesis failed:', err);
+      showStatus(`Thread synthesis failed: ${err instanceof Error ? err.message : 'unknown error'}`);
     }
   }
 
@@ -86,6 +120,23 @@ export default function Workspace() {
         }}
         onSynthesize={handleSynthesize}
       />
+
+      {/* Radial menu for connected nodes */}
+      <Show when={selectedNodeObj() && selectedNodeConnections().length > 0}>
+        <RadialMenu
+          anchorNode={selectedNodeObj()!}
+          connections={selectedNodeConnections()}
+          allNodes={canvasState.nodes}
+          onNavigate={(id) => {
+            setSelectedNode(id);
+            selectNode(id);
+          }}
+          onClose={() => {
+            setSelectedNode(null);
+            selectNode(null);
+          }}
+        />
+      </Show>
 
       {/* Status messages */}
       <StatusMessages />

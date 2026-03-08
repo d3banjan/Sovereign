@@ -1,4 +1,4 @@
-import { createEffect, on } from 'solid-js';
+import { createEffect, on, createRoot } from 'solid-js';
 import { canvasState } from '../stores/canvas-store';
 import { currentEmotion, emotionConfidence } from '../stores/emotion-store';
 import { NodeRepository, ConnectionRepository, ViewportRepository, EmotionHistoryRepository } from './repositories';
@@ -8,10 +8,13 @@ const DEBOUNCE_MS = 500;
 
 function debouncedSave(fn: () => Promise<void>) {
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => fn().catch(console.error), DEBOUNCE_MS);
+  saveTimer = setTimeout(() => fn().catch((e) => {
+    console.error('[sanctuary] auto-save failed:', e);
+  }), DEBOUNCE_MS);
 }
 
 export function initAutoSave(): void {
+  createRoot(() => {
   // Save node positions when they change
   createEffect(
     on(
@@ -43,7 +46,10 @@ export function initAutoSave(): void {
   // Save emotion changes
   createEffect(
     on(currentEmotion, (emotion) => {
-      EmotionHistoryRepository.save(emotion, emotionConfidence()).catch(console.error);
+      EmotionHistoryRepository.save(emotion, emotionConfidence()).catch((e) => {
+        console.error('[sanctuary] emotion save failed:', e);
+      });
     }, { defer: true })
   );
+  }); // end createRoot
 }

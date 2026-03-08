@@ -8,7 +8,8 @@ export async function callClaude(
   apiKey: string,
   systemPrompt: string,
   userMessage: string,
-  maxTokens: number = 1024
+  maxTokens: number = 1024,
+  model: string = 'claude-sonnet-4-5-20250929'
 ): Promise<string> {
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -19,7 +20,7 @@ export async function callClaude(
       'anthropic-dangerous-direct-browser-access': 'true',
     },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-5-20250929',
+      model,
       max_tokens: maxTokens,
       system: systemPrompt,
       messages: [{ role: 'user', content: userMessage }],

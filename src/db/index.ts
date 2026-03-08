@@ -11,6 +11,8 @@ export async function initDatabase(): Promise<{ lastUpdated: number }> {
     ViewportRepository.get(),
   ]);
 
+  console.log(`[sanctuary] restored ${nodes.length} nodes, ${connections.length} connections`);
+
   // Restore opacity for loaded nodes
   const restoredNodes = nodes.map((n) => ({ ...n, opacity: 1 }));
 
@@ -25,4 +27,4 @@ export async function initDatabase(): Promise<{ lastUpdated: number }> {
   return { lastUpdated: viewportData.updatedAt };
 }
 
-export { BrainDumpRepository, NodeRepository, ConnectionRepository, ViewportRepository } from './repositories';
+export { BrainDumpRepository, NodeRepository, ConnectionRepository, ViewportRepository, EmbeddingRepository } from './repositories';

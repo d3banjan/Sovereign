@@ -6,6 +6,13 @@ interface Stroke {
   born: number;
 }
 
+interface SemanticLine {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  strength: number;
+  born: number;
+}
+
 const MAX_STROKES = 30;
 const STROKE_LIFETIME_MS = 12000;
 
@@ -13,6 +20,7 @@ export class DoodleEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private strokes: Stroke[] = [];
+  private semanticLines: SemanticLine[] = [];
   private animFrameId = 0;
   private typingIntensity = 0;
 
@@ -38,6 +46,14 @@ export class DoodleEngine {
     this.ctx.scale(dpr, dpr);
   }
 
+  setSemanticField(connections: Array<{from: {x: number; y: number}; to: {x: number; y: number}; strength: number}>): void {
+    const now = performance.now();
+    this.semanticLines = connections.map(c => ({
+      ...c,
+      born: now,
+    }));
+  }
+
   onKeystroke(speed: number) {
     this.typingIntensity = Math.min(1, speed / 8);
 
@@ -60,7 +76,7 @@ export class DoodleEngine {
 
     this.strokes.push({
       points,
-      opacity: 0.08 + this.typingIntensity * 0.06,
+      opacity: 0.05 + this.typingIntensity * 0.04,
       hue: 30 + Math.random() * 20,
       width: 0.5 + Math.random() * 1.5,
       born: performance.now(),
@@ -105,6 +121,35 @@ export class DoodleEngine {
       const last = stroke.points[stroke.points.length - 1];
       this.ctx.lineTo(last.x, last.y);
       this.ctx.stroke();
+      this.ctx.restore();
+    }
+
+    // Draw semantic connection lines
+    for (const line of this.semanticLines) {
+      const age = now - line.born;
+      const fadeIn = Math.min(1, age / 2000); // Fade in over 2 seconds
+      const breathe = 0.5 + 0.5 * Math.sin(time * 0.001 * Math.PI * 2 / 4000); // Pulse
+
+      const midX = (line.from.x + line.to.x) / 2;
+      const midY = (line.from.y + line.to.y) / 2;
+      const dx = line.to.x - line.from.x;
+      const dy = line.to.y - line.from.y;
+      // Sine wave displacement for drift
+      const drift = Math.sin(time * 0.0005 + midX * 0.01) * 15;
+      const cpX = midX - dy * 0.2 + drift;
+      const cpY = midY + dx * 0.2 + drift * 0.7;
+
+      this.ctx.save();
+      this.ctx.globalAlpha = line.strength * 0.15 * fadeIn * breathe;
+      this.ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-accent-dim').trim() || 'hsla(32, 20%, 48%, 1)';
+      this.ctx.lineWidth = line.strength * 1.5;
+      this.ctx.lineCap = 'round';
+      this.ctx.setLineDash([6, 8]);
+      this.ctx.beginPath();
+      this.ctx.moveTo(line.from.x, line.from.y);
+      this.ctx.quadraticCurveTo(cpX, cpY, line.to.x, line.to.y);
+      this.ctx.stroke();
+      this.ctx.setLineDash([]);
       this.ctx.restore();
     }
 

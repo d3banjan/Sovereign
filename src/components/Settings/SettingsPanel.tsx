@@ -1,6 +1,9 @@
 import { createSignal, onMount, Show } from 'solid-js';
 import { saveApiKey, getApiKey, clearApiKey } from '../../services/api-key-store';
 import { testConnection } from '../../services/claude';
+import { clearAllData } from '../../db/database';
+import { clearAll } from '../../stores/canvas-store';
+import { showStatus } from '../StatusMessages';
 import './SettingsPanel.css';
 
 interface SettingsPanelProps {
@@ -95,14 +98,35 @@ export default function SettingsPanel(props: SettingsPanelProps) {
           </Show>
         </div>
 
-        <div style={{ 'margin-top': 'var(--space-2xl)', 'border-top': '1px solid var(--color-bg-surface)', 'padding-top': 'var(--space-lg)' }}>
+        <div style={{ 'margin-top': 'var(--space-xl)', 'border-top': '1px solid var(--color-bg-surface)', 'padding-top': 'var(--space-lg)' }}>
+          <div class="settings-label" style={{ 'margin-bottom': 'var(--space-sm)' }}>
+            session
+          </div>
+          <p style={{ 'font-size': 'var(--font-size-xs)', color: 'var(--color-text-muted)', 'margin-bottom': 'var(--space-sm)', 'line-height': '1.5' }}>
+            Clear all thoughts, connections, and embeddings to start fresh.
+          </p>
+          <button
+            class="settings-btn settings-btn--ghost"
+            style={{ color: 'var(--color-text-muted)' }}
+            onClick={async () => {
+              await clearAllData();
+              clearAll();
+              showStatus('Fresh canvas');
+              props.onClose();
+            }}
+          >
+            new session
+          </button>
+        </div>
+
+        <div style={{ 'margin-top': 'var(--space-xl)', 'border-top': '1px solid var(--color-bg-surface)', 'padding-top': 'var(--space-lg)' }}>
           <div class="settings-label" style={{ 'margin-bottom': 'var(--space-md)' }}>
             about sanctuary
           </div>
           <p style={{ 'font-size': 'var(--font-size-small)', color: 'var(--color-text-muted)', 'line-height': '1.6' }}>
-            A local-first cognitive exoskeleton. Your thoughts never leave this device.
-            The AI key you provide is used only for optional synthesis — the core
-            experience works entirely offline.
+            A local-first cognitive exoskeleton. Your thoughts are stored only on
+            this device. An Anthropic API key is required for emotion sensing and
+            thread synthesis.
           </p>
         </div>
       </div>

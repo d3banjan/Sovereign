@@ -47,6 +47,11 @@ export function applyEmotionTheme(state: EmotionState): void {
   root.setProperty('--animation-breathe-speed', `${config.breatheSpeed}ms`);
   root.setProperty('--grain-opacity', String(config.grainOpacity));
   root.setProperty('--contrast-multiplier', String(config.contrast));
+
+  // Glow
+  root.setProperty('--glow-radius', `${config.glowRadius}px`);
+  root.setProperty('--glow-intensity', String(config.glowIntensity));
+  root.setProperty('--glow-color', hslStr(config.glowColor.h, config.glowColor.s, config.glowColor.b));
 }
 
 export function getEmotionConfig(state: EmotionState): EmotionMatrixEntry {

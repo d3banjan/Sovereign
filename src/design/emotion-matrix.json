@@ -1,7 +1,7 @@
 {
   "neutral": {
     "cct": 3200,
-    "bg": { "h": 40, "s": 6, "b": 10 },
+    "bg": { "h": 40, "s": 8, "b": 12 },
     "text": { "h": 38, "s": 8, "b": 88 },
     "accent": { "h": 32, "s": 32, "b": 68 },
     "contrast": 1.0,
@@ -9,42 +9,54 @@
     "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
     "breatheSpeed": 4000,
     "grainOpacity": 0.03,
-    "luminanceShift": 0
+    "luminanceShift": 0,
+    "glowRadius": 40,
+    "glowIntensity": 0.15,
+    "glowColor": { "h": 32, "s": 32, "b": 68 }
   },
   "exhausted": {
     "cct": 2200,
-    "bg": { "h": 28, "s": 10, "b": 7 },
-    "text": { "h": 30, "s": 6, "b": 72 },
-    "accent": { "h": 25, "s": 20, "b": 50 },
-    "contrast": 0.85,
-    "transitionDuration": 1400,
+    "bg": { "h": 20, "s": 28, "b": 9 },
+    "text": { "h": 28, "s": 14, "b": 65 },
+    "accent": { "h": 25, "s": 40, "b": 45 },
+    "contrast": 0.8,
+    "transitionDuration": 1800,
     "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
-    "breatheSpeed": 6000,
-    "grainOpacity": 0.05,
-    "luminanceShift": -5
+    "breatheSpeed": 7000,
+    "grainOpacity": 0.06,
+    "luminanceShift": -5,
+    "glowRadius": 60,
+    "glowIntensity": 0.08,
+    "glowColor": { "h": 25, "s": 40, "b": 35 }
   },
   "anxious": {
     "cct": 2800,
-    "bg": { "h": 210, "s": 6, "b": 9 },
-    "text": { "h": 200, "s": 5, "b": 80 },
-    "accent": { "h": 180, "s": 15, "b": 55 },
-    "contrast": 0.9,
+    "bg": { "h": 220, "s": 20, "b": 10 },
+    "text": { "h": 210, "s": 12, "b": 78 },
+    "accent": { "h": 195, "s": 35, "b": 50 },
+    "contrast": 0.88,
     "transitionDuration": 1200,
     "easing": "cubic-bezier(0.33, 0, 0.33, 1)",
-    "breatheSpeed": 3000,
-    "grainOpacity": 0.04,
-    "luminanceShift": -2
+    "breatheSpeed": 2400,
+    "grainOpacity": 0.05,
+    "luminanceShift": -2,
+    "glowRadius": 35,
+    "glowIntensity": 0.12,
+    "glowColor": { "h": 195, "s": 30, "b": 40 }
   },
   "hyperfocused": {
-    "cct": 4500,
-    "bg": { "h": 220, "s": 4, "b": 12 },
-    "text": { "h": 0, "s": 0, "b": 95 },
-    "accent": { "h": 40, "s": 50, "b": 80 },
-    "contrast": 1.15,
-    "transitionDuration": 400,
+    "cct": 5000,
+    "bg": { "h": 250, "s": 14, "b": 15 },
+    "text": { "h": 0, "s": 0, "b": 96 },
+    "accent": { "h": 45, "s": 65, "b": 85 },
+    "contrast": 1.2,
+    "transitionDuration": 350,
     "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
-    "breatheSpeed": 8000,
+    "breatheSpeed": 9000,
     "grainOpacity": 0.02,
-    "luminanceShift": 3
+    "luminanceShift": 5,
+    "glowRadius": 50,
+    "glowIntensity": 0.2,
+    "glowColor": { "h": 45, "s": 65, "b": 75 }
   }
 }

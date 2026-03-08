@@ -8,15 +8,21 @@ export default function App() {
   const [dbReady, setDbReady] = createSignal(false);
 
   onMount(async () => {
-    const { lastUpdated } = await initDatabase();
+    try {
+      const { lastUpdated } = await initDatabase();
 
-    // Skip airlock if user was here less than 30 minutes ago
-    const thirtyMinutesMs = 30 * 60 * 1000;
-    if (lastUpdated > 0 && Date.now() - lastUpdated < thirtyMinutesMs) {
-      setShowAirlock(false);
+      // Skip airlock if user was here less than 30 minutes ago
+      const thirtyMinutesMs = 30 * 60 * 1000;
+      if (lastUpdated > 0 && Date.now() - lastUpdated < thirtyMinutesMs) {
+        setShowAirlock(false);
+      }
+
+      setDbReady(true);
+    } catch (err) {
+      console.error('[sanctuary] initDatabase failed:', err);
+      // Still show the app so user can start fresh
+      setDbReady(true);
     }
-
-    setDbReady(true);
   });
 
   return (

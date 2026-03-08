@@ -25,6 +25,10 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
   let lastMouseX = 0;
   let lastMouseY = 0;
 
+  // CSS pixel dimensions (updated on resize)
+  let cssWidth = 0;
+  let cssHeight = 0;
+
   // Constellation stars
   const stars: Array<{ x: number; y: number; r: number; speed: number }> = [];
   for (let i = 0; i < 60; i++) {
@@ -39,22 +43,21 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
   function screenToWorld(sx: number, sy: number): [number, number] {
     const vp = canvasState.viewport;
     return [
-      (sx - canvasEl!.width / 2) / vp.zoom - vp.offsetX,
-      (sy - canvasEl!.height / 2) / vp.zoom - vp.offsetY,
+      (sx - cssWidth / 2) / vp.zoom - vp.offsetX,
+      (sy - cssHeight / 2) / vp.zoom - vp.offsetY,
     ];
   }
 
   function worldToScreen(wx: number, wy: number): [number, number] {
     const vp = canvasState.viewport;
     return [
-      (wx + vp.offsetX) * vp.zoom + canvasEl!.width / 2,
-      (wy + vp.offsetY) * vp.zoom + canvasEl!.height / 2,
+      (wx + vp.offsetX) * vp.zoom + cssWidth / 2,
+      (wy + vp.offsetY) * vp.zoom + cssHeight / 2,
     ];
   }
 
   function hitTestNode(sx: number, sy: number): string | null {
     const [wx, wy] = screenToWorld(sx, sy);
-    // Iterate in reverse for z-order (last drawn = on top)
     const nodes = canvasState.nodes;
     for (let i = nodes.length - 1; i >= 0; i--) {
       const n = nodes[i];
@@ -76,6 +79,9 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
       textMuted: style.getPropertyValue('--color-text-muted').trim() || '#6b6860',
       accent: style.getPropertyValue('--color-accent').trim() || '#c4a882',
       accentDim: style.getPropertyValue('--color-accent-dim').trim() || '#8a7a64',
+      glowColor: style.getPropertyValue('--glow-color').trim() || 'hsl(32, 20%, 50%)',
+      glowRadius: style.getPropertyValue('--glow-radius').trim() || '40px',
+      glowIntensity: style.getPropertyValue('--glow-intensity').trim() || '0.15',
     };
   }
 
@@ -105,11 +111,22 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
     const r = 12 * vp.zoom;
 
     // Skip if off screen
-    if (sx + w / 2 < 0 || sx - w / 2 > canvasEl!.width ||
-        sy + h / 2 < 0 || sy - h / 2 > canvasEl!.height) return;
+    if (sx + w / 2 < 0 || sx - w / 2 > cssWidth ||
+        sy + h / 2 < 0 || sy - h / 2 > cssHeight) return;
 
     ctx.save();
     ctx.globalAlpha = node.opacity;
+
+    // Ambient glow behind node
+    const glowColor = colors.glowColor || 'hsla(32, 20%, 50%, 0.15)';
+    const glowRadius = parseFloat(colors.glowRadius || '40');
+    const glowIntensity = parseFloat(colors.glowIntensity || '0.15');
+    const glowSize = Math.max(w, h) * 0.8 + glowRadius * vp.zoom;
+    const glowGrad = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowSize);
+    glowGrad.addColorStop(0, glowColor.replace(')', `, ${glowIntensity})`).replace('hsl(', 'hsla('));
+    glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(sx - glowSize, sy - glowSize, glowSize * 2, glowSize * 2);
 
     // Shadow
     ctx.shadowColor = 'rgba(0,0,0,0.3)';
@@ -200,14 +217,28 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
   function render(time: number) {
     if (!ctx || !canvasEl) return;
 
-    const { width, height } = canvasEl;
+    const w = cssWidth;
+    const h = cssHeight;
     const colors = getComputedColors();
 
-    // Clear
-    ctx.clearRect(0, 0, width, height);
+    // Clear (use backing store dimensions to clear everything)
+    ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
 
     // Background constellation
     drawStars(ctx, colors, time * 0.001);
+
+    // Ambient volumetric light at viewport center
+    const glowColor = colors.glowColor || 'hsl(32, 20%, 50%)';
+    const ambientSize = Math.max(w, h) * 0.6;
+    const ambientGrad = ctx.createRadialGradient(
+      w / 2, h / 2, 0,
+      w / 2, h / 2, ambientSize
+    );
+    const ambientIntensity = parseFloat(colors.glowIntensity || '0.15') * 0.3;
+    ambientGrad.addColorStop(0, glowColor.replace(')', `, ${ambientIntensity})`).replace('hsl(', 'hsla('));
+    ambientGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ambientGrad;
+    ctx.fillRect(0, 0, w, h);
 
     // Connections
     for (const conn of canvasState.connections) {
@@ -224,8 +255,8 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
 
   function handleMouseDown(e: MouseEvent) {
     const rect = canvasEl!.getBoundingClientRect();
-    const sx = (e.clientX - rect.left) * (canvasEl!.width / rect.width);
-    const sy = (e.clientY - rect.top) * (canvasEl!.height / rect.height);
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
 
     const hitId = hitTestNode(sx, sy);
 
@@ -288,11 +319,11 @@ export default function SpatialCanvas(props: SpatialCanvasProps) {
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
       const rect = canvasEl!.getBoundingClientRect();
+      cssWidth = rect.width;
+      cssHeight = rect.height;
       canvasEl!.width = rect.width * dpr;
       canvasEl!.height = rect.height * dpr;
       ctx!.scale(dpr, dpr);
-      canvasEl!.style.width = `${rect.width}px`;
-      canvasEl!.style.height = `${rect.height}px`;
     };
 
     resizeObserver = new ResizeObserver(resize);

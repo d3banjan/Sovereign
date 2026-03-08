@@ -1,11 +1,12 @@
 import { createSignal, createEffect, Show } from 'solid-js';
 import { recordKeystroke, getTypingMetrics } from '../../engine/typing-tracker';
-import { buildSignals, classifyEmotion } from '../../engine/emotion-classifier';
+import { classifyEmotion } from '../../engine/emotion-classifier';
 import { setEmotion, currentEmotion } from '../../stores/emotion-store';
 import { addNodes, updateNodeOpacity } from '../../stores/canvas-store';
 import { parseTextToNodes } from '../../engine/text-parser';
 import { BrainDumpRepository, NodeRepository } from '../../db/index';
 import { showStatus } from '../StatusMessages';
+import { therapeuticDelay, therapeuticMessage } from '../../engine/therapeutic-pause';
 import type { BrainDumpEntry } from '../../types';
 
 interface BrainDumpInputProps {
@@ -42,9 +43,14 @@ export default function BrainDumpInput(props: BrainDumpInputProps) {
 
     // Classify emotion from current text + typing patterns
     const metrics = getTypingMetrics();
-    const signals = buildSignals(raw, metrics.speed, metrics.backspaceRatio);
-    const { state: emotion, confidence } = classifyEmotion(signals);
+    const { state: emotion, confidence } = await classifyEmotion(raw, metrics.speed, metrics.backspaceRatio);
     setEmotion(emotion, confidence);
+
+    // Therapeutic pause
+    showStatus(therapeuticMessage(emotion));
+    setText('');
+    if (textareaRef) textareaRef.style.height = 'auto';
+    await new Promise(r => setTimeout(r, therapeuticDelay(emotion)));
 
     // Parse into spatial nodes
     const nodes = parseTextToNodes(raw, 0, 0, emotion, brainDumpId);
@@ -68,13 +74,32 @@ export default function BrainDumpInput(props: BrainDumpInputProps) {
     }
 
     // Persist
-    BrainDumpRepository.save(entry).catch(console.error);
-    NodeRepository.saveMany(nodes).catch(console.error);
+    BrainDumpRepository.save(entry).catch((e) => {
+      console.error('[sanctuary] Failed to save brain dump:', e);
+      showStatus(`Save failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+    });
+    NodeRepository.saveMany(nodes).catch((e) => {
+      console.error('[sanctuary] Failed to save nodes:', e);
+      showStatus(`Save failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+    });
 
-    setText('');
-    if (textareaRef) {
-      textareaRef.style.height = 'auto';
-    }
+    // Fire-and-forget: generate and save embedding for semantic memory
+    (async () => {
+      try {
+        const { generateEmbedding } = await import('../../services/embeddings');
+        const { EmbeddingRepository } = await import('../../db/index');
+        const embedding = await generateEmbedding(raw);
+        await EmbeddingRepository.save({
+          id: crypto.randomUUID(),
+          brainDumpId,
+          text: raw,
+          embedding,
+          createdAt: Date.now(),
+        });
+      } catch (err) {
+        console.warn('Embedding generation failed:', err);
+      }
+    })();
 
     setTimeout(() => showStatus(''), 2000);
   }

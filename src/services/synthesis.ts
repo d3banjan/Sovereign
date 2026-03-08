@@ -13,13 +13,19 @@ Your role:
 
 export async function synthesizeConnections(
   nodes: SpatialNode[],
-  apiKey: string
+  apiKey: string,
+  pastContext?: string[]
 ): Promise<NodeConnection[]> {
   if (nodes.length < 2) return [];
 
   const nodeTexts = nodes
     .map((n, i) => `[${i}] "${n.text}"`)
     .join('\n');
+
+  let contextSection = '';
+  if (pastContext && pastContext.length > 0) {
+    contextSection = `\n\nRelevant past thoughts for additional context:\n${pastContext.map((t) => `- "${t}"`).join('\n')}`;
+  }
 
   const prompt = `Here are scattered thoughts from a brain dump. Identify pairs that share thematic connections. For each pair, rate the connection strength from 0.3 (loose association) to 1.0 (strong thematic link).
 
@@ -28,7 +34,7 @@ Respond ONLY with valid JSON array. Each item: {"from": <index>, "to": <index>, 
 Max 5 connections. Only include genuinely meaningful connections.
 
 Thoughts:
-${nodeTexts}`;
+${nodeTexts}${contextSection}`;
 
   try {
     const response = await callClaude(apiKey, SYNTHESIS_SYSTEM, prompt, 512);
