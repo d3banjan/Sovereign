@@ -51,12 +51,14 @@ impl EventLog {
 
     /// Start a new session, returning the generated session id.
     pub fn start_session(&mut self) -> String {
-        todo!()
+        let session_id = uuid::Uuid::new_v4().to_string();
+        self.current_session_id = Some(session_id.clone());
+        session_id
     }
 
     /// Return the current active session id, if any.
     pub fn get_current_session_id(&self) -> Option<&str> {
-        todo!()
+        self.current_session_id.as_deref()
     }
 
     /// Append an event. The current session id is auto-tagged.
@@ -68,32 +70,63 @@ impl EventLog {
         payload: &str,
         timestamp: i64,
     ) -> Result<StoredEvent, EventLogError> {
-        todo!()
+        let session_id = self
+            .current_session_id
+            .clone()
+            .ok_or(EventLogError::NoActiveSession)?;
+
+        let event = StoredEvent {
+            id: uuid::Uuid::new_v4().to_string(),
+            event_type: event_type.to_string(),
+            source_agent: source_agent.to_string(),
+            payload: payload.to_string(),
+            timestamp,
+            session_id,
+            superseded_by: None,
+        };
+
+        self.events.push(event.clone());
+        Ok(event)
     }
 
     /// Get events for a session, ordered by timestamp.
     pub fn get_by_session(&self, session_id: &str) -> Vec<&StoredEvent> {
-        todo!()
+        let mut events: Vec<&StoredEvent> = self
+            .events
+            .iter()
+            .filter(|e| e.session_id == session_id)
+            .collect();
+        events.sort_by_key(|e| e.timestamp);
+        events
     }
 
     /// Get events within a timestamp range (inclusive).
     pub fn get_by_time_range(&self, start: i64, end: i64) -> Vec<&StoredEvent> {
-        todo!()
+        self.events
+            .iter()
+            .filter(|e| e.timestamp >= start && e.timestamp <= end)
+            .collect()
     }
 
     /// Get events from a specific source agent.
     pub fn get_by_agent(&self, agent: &str) -> Vec<&StoredEvent> {
-        todo!()
+        self.events
+            .iter()
+            .filter(|e| e.source_agent == agent)
+            .collect()
     }
 
     /// Get events of a specific type.
     pub fn get_by_type(&self, event_type: &str) -> Vec<&StoredEvent> {
-        todo!()
+        self.events
+            .iter()
+            .filter(|e| e.event_type == event_type)
+            .collect()
     }
 
     /// Replay all events for a session in timestamp order.
     pub fn replay(&self, session_id: &str) -> Vec<&StoredEvent> {
-        todo!()
+        self.get_by_session(session_id)
     }
 
     /// Mark an event as superseded by another event.
@@ -102,27 +135,46 @@ impl EventLog {
         event_id: &str,
         superseded_by: &str,
     ) -> Result<(), EventLogError> {
-        todo!()
+        let event = self
+            .events
+            .iter_mut()
+            .find(|e| e.id == event_id)
+            .ok_or_else(|| EventLogError::EventNotFound(event_id.to_string()))?;
+        event.superseded_by = Some(superseded_by.to_string());
+        Ok(())
     }
 
     /// Return all events that have been marked as superseded.
     pub fn get_superseded_events(&self) -> Vec<&StoredEvent> {
-        todo!()
+        self.events
+            .iter()
+            .filter(|e| e.superseded_by.is_some())
+            .collect()
     }
 
     /// Count events grouped by event_type.
     pub fn count_by_type(&self) -> HashMap<String, usize> {
-        todo!()
+        let mut counts = HashMap::new();
+        for event in &self.events {
+            *counts.entry(event.event_type.clone()).or_insert(0) += 1;
+        }
+        counts
     }
 
     /// Count events grouped by source_agent.
     pub fn count_by_agent(&self) -> HashMap<String, usize> {
-        todo!()
+        let mut counts = HashMap::new();
+        for event in &self.events {
+            *counts.entry(event.source_agent.clone()).or_insert(0) += 1;
+        }
+        counts
     }
 
     /// Remove events older than the given timestamp. Returns the number removed.
     pub fn prune_older_than(&mut self, before: i64) -> usize {
-        todo!()
+        let original_len = self.events.len();
+        self.events.retain(|e| e.timestamp >= before);
+        original_len - self.events.len()
     }
 }
 
